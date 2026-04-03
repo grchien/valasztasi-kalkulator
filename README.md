@@ -1,0 +1,1 @@
+# valasztasi-kalkulator
