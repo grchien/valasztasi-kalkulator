@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Választási kalkulátor – Zala megye 1. körzet</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a18; }
+.page { max-width: 700px; margin: 0 auto; padding: 20px 14px 60px; }
+h1 { font-size: 21px; font-weight: 700; margin-bottom: 3px; }
+.sub { font-size: 13px; color: #777; margin-bottom: 16px; }
+.summary { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 14px; }
+.metric { background: #fff; border: 1px solid #e0e0dc; border-radius: 10px; padding: 11px 12px; }
+.mlabel { font-size: 11px; color: #999; margin-bottom: 3px; }
+.mval { font-size: 20px; font-weight: 700; color: #1a1a18; }
+.mval.win { color: #0f6e56; }
+.mval.lose { color: #a32d2d; }
+.gbar { background: #fff; border: 1px solid #e0e0dc; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+.gtop { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.gtop label { font-size: 13px; color: #555; flex: 1; }
+.gnum { font-size: 15px; font-weight: 700; min-width: 40px; text-align: right; }
+.gbtn { font-size: 12px; padding: 5px 12px; border: 1px solid #ccc; border-radius: 8px; background: #f5f5f3; color: #444; cursor: pointer; }
+#gs { width: 100%; accent-color: #185fa5; height: 24px; }
+.filters { margin-bottom: 12px; }
+.sinput { width: 100%; font-size: 14px; padding: 9px 12px; border: 1px solid #ddd; border-radius: 9px; background: #fff; margin-bottom: 8px; }
+.frow { display: flex; gap: 6px; flex-wrap: wrap; }
+.fb { font-size: 12px; padding: 6px 11px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #555; cursor: pointer; white-space: nowrap; }
+.fb.on { background: #185fa5; color: #fff; border-color: #185fa5; }
+.list { border: 1px solid #e0e0dc; border-radius: 12px; overflow: hidden; background: #fff; }
+.card { padding: 12px 14px; border-bottom: 1px solid #f0f0ec; }
+.card:last-child { border-bottom: none; }
+.ctop { display: flex; align-items: center; gap: 6px; margin-bottom: 9px; }
+.cnr { font-size: 11px; color: #bbb; min-width: 20px; }
+.cname { font-weight: 700; font-size: 15px; flex: 1; color: #1a1a18; }
+.cpop { font-size: 12px; color: #aaa; white-space: nowrap; }
+.bw { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: #e1f5ee; color: #0a5c44; font-weight: 700; white-space: nowrap; }
+.bl { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: #fceaea; color: #8b2020; font-weight: 700; white-space: nowrap; }
+.crow { display: flex; align-items: center; gap: 8px; }
+.ni { width: 54px; font-size: 16px; padding: 6px; border: 1.5px solid #ddd; border-radius: 8px; text-align: right; background: #fff; color: #1a1a18; -moz-appearance: textfield; }
+.ni::-webkit-inner-spin-button, .ni::-webkit-outer-spin-button { -webkit-appearance: none; }
+.np { font-size: 16px; font-weight: 700; min-width: 42px; }
+.ns { flex: 1; min-width: 0; height: 28px; }
+.nv { font-size: 12px; color: #777; white-space: nowrap; min-width: 74px; text-align: right; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Választási kalkulátor</h1>
+  <p class="sub">Zala megye 1. körzet — Állítsd be a százalékokat és figyeld az eredményt</p>
+  <div class="summary">
+    <div class="metric"><div class="mlabel">Becsült szavazatok</div><div class="mval" id="mv">—</div></div>
+    <div class="metric"><div class="mlabel">Összes szavazó</div><div class="mval" id="mt">—</div></div>
+    <div class="metric"><div class="mlabel">Becsült arány</div><div class="mval" id="mp">—</div></div>
+  </div>
+  <div class="gbar">
+    <div class="gtop">
+      <label>Összes százalékot egyszerre:</label>
+      <span class="gnum" id="gn">50%</span>
+      <button class="gbtn" onclick="reset()">↺ Vissza</button>
+    </div>
+    <input type="range" id="gs" min="0" max="100" step="1" value="50" />
+  </div>
+  <div class="filters">
+    <input type="text" class="sinput" id="si" placeholder="Keresés..." oninput="render()" />
+    <div class="frow">
+      <button class="fb on" data-f="all" onclick="sf(this)">Mind</button>
+      <button class="fb" data-f="big" onclick="sf(this)">Nagy (&gt;3000)</button>
+      <button class="fb" data-f="small" onclick="sf(this)">Kis (&lt;500)</button>
+      <button class="fb" data-f="high" onclick="sf(this)">Magas% (&gt;55%)</button>
+      <button class="fb" data-f="low" onclick="sf(this)">Alacsony% (&lt;45%)</button>
+    </div>
+  </div>
+  <div class="list" id="list"></div>
+</div>
+<script>
+const raw=[["Zalaegerszeg",43588,.61],["Lenti",5867,.51],["Zalalövő",2226,.51],["Bak",1252,.51],["Gellénháza",1204,.51],["Teskánd",988,.51],["Bagod",950,.51],["Bocfölde",913,.51],["Rédics",757,.51],["Csesztreg",663,.40],["Becsvölgye",600,.40],["Nova",587,.40],["Sárhida",585,.40],["Zalatárnok",478,.40],["Zalabaksa",477,.40],["Salomvár",473,.40],["Nagypáli",435,.40],["Babosdöbréte",418,.40],["Csatár",414,.40],["Nagylengyel",396,.40],["Zalacséb",383,.40],["Kustánszeg",369,.40],["Nagykutas",352,.40],["Zalaszentgyörgy",331,.40],["Szentgyörgyvölgy",296,.40],["Zalaboldogfa",292,.40],["Zalaháshágy",292,.40],["Vaspör",285,.40],["Petrikeresztúr",283,.40],["Boncodfölde",276,.40],["Hottó",276,.40],["Csonkahegyhát",264,.40],["Milejszeg",247,.40],["Hagyárosbörönd",235,.40],["Kispáli",229,.40],["Kerkabarabás",228,.40],["Mikekarácsonyfa",219,.40],["Böde",213,.40],["Pórszombat",213,.40],["Resznek",212,.40],["Kávás",189,.40],["Németfalu",160,.40],["Lickóvadamos",151,.40],["Szilvágy",146,.40],["Ozmánbük",136,.40],["Dobronhegy",128,.40],["Pálfiszeg",124,.40],["Kálócfa",103,.40],["Belsősárd",102,.40],["Kerkafalva",102,.40],["Nemesnép",101,.40],["Kerkakutas",97,.40],["Barlahida",94,.40],["Ormándlak",93,.40],["Hernyék",71,.40],["Keménfa",64,.40],["Külsősárd",61,.40],["Márokföld",57,.40],["Csöde",52,.40],["Gáborjánháza",49,.40],["Gosztola",48,.40],["Magyarföld",47,.40],["Gombosszeg",46,.40],["Lendvajakabfa",43,.40],["Alsószenterzsébet",40,.40],["Bödeháza",36,.40],["Zalaszombatfa",35,.40],["Baglad",32,.40],["Lendvadedes",27,.40],["Szijártóháza",26,.40],["Kozmadombja",25,.40],["Ramocsa",24,.40],["Pusztaapáti",15,.40],["Felsőszenterzsébet",14,.40],["Iborfia",14,.40]];
+let D=raw.map(([n,p,v])=>({n,p,v}));
+let F='all';
+const TOT=D.reduce((s,d)=>s+d.p,0);
+function votes(d){return Math.round(d.p*d.v);}
+function allV(){return D.reduce((s,d)=>s+votes(d),0);}
+function sum(){
+  const v=allV(),p=v/TOT*100,w=v>TOT/2;
+  document.getElementById('mv').textContent=v.toLocaleString('hu-HU');
+  document.getElementById('mv').className='mval '+(w?'win':'lose');
+  document.getElementById('mt').textContent=TOT.toLocaleString('hu-HU');
+  document.getElementById('mp').textContent=p.toFixed(1)+'%';
+  document.getElementById('mp').className='mval '+(w?'win':'lose');
+}
+function filtered(){
+  const q=document.getElementById('si').value.toLowerCase();
+  return D.map((d,i)=>({...d,i})).filter(d=>{
+    if(q&&!d.n.toLowerCase().includes(q))return false;
+    if(F==='big')return d.p>=3000;
+    if(F==='small')return d.p<500;
+    if(F==='high')return d.v>0.55;
+    if(F==='low')return d.v<0.45;
+    return true;
+  });
+}
+function render(){
+  const rows=filtered();
+  document.getElementById('list').innerHTML=rows.map((d,i)=>{
+    const pn=Math.round(d.v*100),vo=votes(d),w=d.v>=0.5;
+    const col=d.v>0.5?'#0f6e56':d.v<0.45?'#a32d2d':'#ba7517';
+    const acc=d.v>0.5?'#1d9e75':d.v<0.45?'#e24b4a':'#ef9f27';
+    return '<div class="card"><div class="ctop"><span class="cnr">'+(i+1)+'</span><span class="cname">'+d.n+'</span><span class="cpop">'+d.p.toLocaleString('hu-HU')+' fő</span><span class="'+(w?'bw':'bl')+'">'+(w?'✓ Nyer':'✗ Veszít')+'</span></div><div class="crow"><input type="number" class="ni" min="0" max="100" step="1" value="'+pn+'" style="border-color:'+acc+'" onchange="upd('+d.i+',this.value)" /><span class="np" style="color:'+col+'">'+pn+'%</span><input type="range" class="ns" min="0" max="100" step="1" value="'+pn+'" style="accent-color:'+acc+'" oninput="upd('+d.i+',this.value)" /><span class="nv">'+vo.toLocaleString('hu-HU')+' szav.</span></div></div>';
+  }).join('');
+  sum();
+}
+function upd(i,val){D[i].v=Math.max(0,Math.min(100,parseFloat(val)||0))/100;render();}
+function sf(btn){document.querySelectorAll('.fb').forEach(b=>b.classList.remove('on'));btn.classList.add('on');F=btn.dataset.f;render();}
+function reset(){D=raw.map(([n,p,v])=>({n,p,v}));document.getElementById('gs').value=50;document.getElementById('gn').textContent='50%';render();}
+document.getElementById('gs').addEventListener('input',function(){document.getElementById('gn').textContent=this.value+'%';D.forEach(d=>d.v=this.value/100);render();});
+render();
+</script>
+</body>
+</html>
